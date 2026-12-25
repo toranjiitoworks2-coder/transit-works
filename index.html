@@ -902,6 +902,54 @@ initHeroSlideshow();
   },{passive:true});
 })();
 
+// === 8b. ページ内の移動先を、正しい位置に保つ ===
+// 移動の途中や直後に、お知らせなどの読み込みやヘッダーの伸び縮みで高さが変わっても、移動先がずれないように合わせ直す。
+// 利用者が自分で操作（スクロール・タップ・キー入力）したら、すぐにやめる（長くても20秒まで）
+var stopHoldTarget=null;
+function holdTarget(target,native){
+  if(stopHoldTarget)stopHoldTarget();
+  if(!window.ResizeObserver)return;
+  var header=document.querySelector(".header");
+  var inputs=["wheel","touchstart","pointerdown","keydown"];
+  var settled=false,quiet=null;
+  function align(){
+    // メニューはヘッダーのすぐ下、そのほかのページ内リンクはCSSの scroll-padding-top の位置に合わせる
+    var gap=native?(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0):(header?header.offsetHeight:72)+8;
+    var diff=target.getBoundingClientRect().top-gap;
+    // 移動中はなめらかな動きのまま行き先だけを直し、着いたあとは見た目が動かないように一瞬で合わせる
+    if(Math.abs(diff)>1)window.scrollTo({top:window.scrollY+diff,behavior:settled?"instant":"auto"});
+  }
+  function onScroll(){
+    if(settled)return;
+    clearTimeout(quiet);
+    quiet=setTimeout(arrive,400);
+  }
+  function arrive(){settled=true;align();}
+  var ro=new ResizeObserver(align);
+  function stop(){
+    ro.disconnect();
+    clearTimeout(quiet);clearTimeout(limit);
+    window.removeEventListener("scroll",onScroll);
+    inputs.forEach(function(t){window.removeEventListener(t,stop,true);});
+    if(stopHoldTarget===stop)stopHoldTarget=null;
+  }
+  var limit=setTimeout(stop,20000);
+  quiet=setTimeout(arrive,1000);
+  window.addEventListener("scroll",onScroll,{passive:true});
+  inputs.forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:true});});
+  ro.observe(document.body);
+  if(header)ro.observe(header);
+  stopHoldTarget=stop;
+}
+// 「お問い合わせ」ボタンなど、メニュー以外のページ内リンク（移動そのものはブラウザの標準の動き）
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]');
+  if(!a||e.defaultPrevented)return;
+  var id=a.getAttribute("href").slice(1);
+  var target=id&&document.getElementById(id);
+  if(target)holdTarget(target,true);
+});
+
 // === 9. Page transition overlay (cockpit loading) ===
 (function(){
   var overlay=document.getElementById("pageTrans");
@@ -936,6 +984,7 @@ initHeroSlideshow();
       if(prefersReducedMotion()){ // 演出なしで、すぐに移動
         var hdr=document.querySelector(".header");
         window.scrollTo({top:target.getBoundingClientRect().top+window.scrollY-(hdr?hdr.offsetHeight:72)-8,behavior:"auto"});
+        holdTarget(target);
         return;
       }
       busy=true;
@@ -948,6 +997,7 @@ initHeroSlideshow();
         var headerH=headerEl?headerEl.offsetHeight:72;
         var top=target.getBoundingClientRect().top+window.scrollY-headerH-8;
         window.scrollTo({top:top,behavior:"auto"});
+        holdTarget(target);
         overlay.classList.remove("cover");
         overlay.classList.add("exit");
         stopMeters();
@@ -1868,10 +1918,15 @@ async function loadCMSData(){
     const data=await res.json();
     const grid=document.querySelector('#gallery .gallery-grid');
     if(grid&&data.items&&data.items.length){
+      // HTMLに書いてある画像の縦横サイズを引き継ぐ（読み込み前から場所を確保し、ページの高さが変わらないように）
+      var sizes={};
+      grid.querySelectorAll('img[width][height]').forEach(function(img){
+        sizes[img.getAttribute('src')]=' width="'+img.getAttribute('width')+'" height="'+img.getAttribute('height')+'"';
+      });
       grid.innerHTML=data.items.map(function(item,i){
         var alt=(item.alt||'').replace(/"/g,'&quot;');
         var url=String(item.image||'').replace(/"/g,'&quot;');
-        return '<div class="gallery-item sa sa-d'+(i%9+1)+'">'+pictureHTML(url,'alt="'+alt+'" loading="lazy"')+'</div>';
+        return '<div class="gallery-item sa sa-d'+(i%9+1)+'">'+pictureHTML(url,'alt="'+alt+'" loading="lazy"'+(sizes[item.image]||''))+'</div>';
       }).join('');
       var obs=new IntersectionObserver(function(entries){entries.forEach(function(e){if(e.isIntersecting)e.target.classList.add("visible")})},{threshold:0.15});
       grid.querySelectorAll('.sa').forEach(function(el){obs.observe(el)});
