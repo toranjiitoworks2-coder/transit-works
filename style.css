@@ -1,6 +1,7 @@
 /* ===== Reset ===== */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:220px;overflow-x:hidden}
+/* text-size-adjust：iPhoneのSafariが、横に長い文章の文字だけを自動で大きくするのを防ぐ */
+html{scroll-behavior:smooth;scroll-padding-top:220px;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{font-family:'Noto Sans JP',sans-serif;font-weight:400;color:#111;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M40 0H0V40' fill='none' stroke='%23111' stroke-opacity='.04' stroke-width='1'/%3E%3C/svg%3E");line-height:1.9;overflow-x:hidden}
 a{text-decoration:none;color:inherit}ul{list-style:none}img{max-width:100%;display:block}
 /* WebP出し分け用の <picture> はレイアウトに影響させない（中の <img> がそのまま並ぶ） */
@@ -483,7 +484,7 @@ audio.song-media{display:none}
 .access-grid{display:grid;grid-template-columns:40% 60%;gap:40px;margin-top:12px;align-items:start}
 .access-row{display:flex;gap:24px;padding:16px 0;border-bottom:1px solid var(--border)}
 .access-th{min-width:80px;font-size:.72rem;font-weight:500;color:var(--green);letter-spacing:.04em;padding-top:2px}
-.access-td{font-size:.88rem;color:var(--text)}
+.access-td{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.88rem;color:var(--text)}
 /* 交通（電車・バスでの行き方） */
 .access-row[hidden]{display:none}
 .access-route+.access-route{margin-top:12px}
@@ -491,9 +492,12 @@ audio.song-media{display:none}
 .access-route-list{margin:0;padding:0}
 .access-route-list li{position:relative;padding-left:1em}
 .access-route-list li::before{content:"・";position:absolute;left:0}
-.route-chunk{white-space:nowrap} /* 「「交野市駅」から」などのまとまりの途中では改行しない */
+/* 「「交野市駅」から」などのまとまりごとに改行する。nowrapのspanを並べると、Safariではまとまりの間でも改行されず画面からはみ出すため、inline-blockにする */
+.route-chunk{display:inline-block;max-width:100%}
+.access-grid>*{min-width:0} /* 中身が長くても、地図やボタンの列を画面より広げない */
 .access-map{border-radius:8px;overflow:hidden}
-.access-map iframe{display:block;border-radius:8px}
+.access-map iframe{display:block;max-width:100%;border-radius:8px}
+.access .cta-btn{max-width:100%}
 
 /* ===== CTA ===== */
 .cta{background:#111;padding:140px 0}
@@ -534,8 +538,8 @@ audio.song-media{display:none}
 .footer-info a:hover{color:#fff}
 .footer-note{font-size:.68rem;color:rgba(255,255,255,.7);margin-left:6px}
 .footer-label{display:inline-block;width:6.5em;white-space:nowrap}
-/* 利用時間：「（月〜金）」「※昼食の…」などのまとまりの途中では改行しない */
-.hours-chunk{white-space:nowrap}
+/* 利用時間：「（月〜金）」「※昼食の…」などのまとまりごとに改行する（.route-chunk と同じ理由で inline-block） */
+.hours-chunk{display:inline-block;max-width:100%}
 /* 数字と単位（540円など）・時刻（9:30など）の途中では改行しない */
 .num-nowrap{white-space:nowrap}
 .footer-social{display:flex;gap:12px}
@@ -651,7 +655,7 @@ audio.song-media{display:none}
   .step-body{flex:1;text-align:left}
 
   /* Access */
-  .access-grid{grid-template-columns:1fr;gap:28px}
+  .access-grid{grid-template-columns:minmax(0,1fr);gap:28px}
   .access-table{max-width:100%}
   .access-map iframe{height:280px}
 
