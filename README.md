@@ -18,7 +18,7 @@
 | 休業日 | 日曜・年末年始（12/30〜1/3） |
 | 電話 | 072-860-7737 |
 | お電話受付 | 8:30〜17:30（日曜・年末年始を除く） |
-| Instagram | [@toranjittoworks](https://www.instagram.com/toranjittoworks) |
+| Instagram | [@transitworks.katano](https://www.instagram.com/transitworks.katano/) |
 
 サイトに表示する施設情報は、CMSの「基本情報」（`_data/settings.json`）で管理しています。
 変更するときはCMSを直してください。この表は説明用の控えなので、あわせて直しておくと安心です。
